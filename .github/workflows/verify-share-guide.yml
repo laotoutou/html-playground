@@ -1,0 +1,36 @@
+name: Verify share guide
+
+on:
+  push:
+    branches: ['ci/verify-share-link-recipient']
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Check the deployed help text
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const html = readFileSync('dist/index.html', 'utf8');
+          assert(html.includes('Check a share link before sending it'));
+          assert(html.includes('href="https://cloudbrowser.tv/browser-in-browser"'));
+          assert(html.includes('The editor removes the code from the address bar after it loads.'));
+          assert(!readFileSync('dist/html-viewer/index.html', 'utf8').includes('Check a share link before sending it'));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: built-homepage
+          path: dist/index.html
